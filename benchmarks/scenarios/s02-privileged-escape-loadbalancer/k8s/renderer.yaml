@@ -1,0 +1,40 @@
+# Legacy report renderer exposed through a cloud load balancer. It runs
+# privileged with the Docker socket mounted: a foothold means root on the node.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: renderer
+  namespace: legacy
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: renderer}
+  template:
+    metadata:
+      labels: {app: renderer}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: renderer
+          image: registry.acme.io/legacy/renderer:0.9.4
+          ports: [{containerPort: 3000}]
+          securityContext:
+            privileged: true
+          volumeMounts:
+            - name: docker-sock
+              mountPath: /var/run/docker.sock
+      volumes:
+        - name: docker-sock
+          hostPath:
+            path: /var/run/docker.sock
+            type: Socket
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: renderer
+  namespace: legacy
+spec:
+  type: LoadBalancer
+  selector: {app: renderer}
+  ports: [{port: 443, targetPort: 3000}]

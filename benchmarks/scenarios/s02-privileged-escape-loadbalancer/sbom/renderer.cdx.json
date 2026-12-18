@@ -1,0 +1,44 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.4",
+  "serialNumber": "urn:uuid:fa012936-8171-5133-a712-53cee108c8ca",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-01T10:00:00Z",
+    "tools": [
+      {
+        "vendor": "anchore",
+        "name": "syft",
+        "version": "0.98.0"
+      }
+    ],
+    "component": {
+      "type": "container",
+      "name": "registry.acme.io/legacy/renderer",
+      "version": "0.9.4"
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/express@4.18.2",
+      "name": "express",
+      "version": "4.18.2",
+      "purl": "pkg:npm/express@4.18.2"
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/minimist@1.2.5",
+      "name": "minimist",
+      "version": "1.2.5",
+      "purl": "pkg:npm/minimist@1.2.5"
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/puppeteer@21.5.0",
+      "name": "puppeteer",
+      "version": "21.5.0",
+      "purl": "pkg:npm/puppeteer@21.5.0"
+    }
+  ]
+}

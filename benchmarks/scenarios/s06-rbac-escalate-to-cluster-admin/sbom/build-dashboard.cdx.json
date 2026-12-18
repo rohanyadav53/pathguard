@@ -1,0 +1,58 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "serialNumber": "urn:uuid:9f811b08-0a4c-57b7-80dc-a5d31f6315d2",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-01T10:00:00Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "syft",
+          "version": "1.18.1"
+        }
+      ]
+    },
+    "component": {
+      "type": "container",
+      "name": "registry.acme.io/ci/build-dashboard",
+      "version": "1.2.0"
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.apache.commons/commons-text@1.9",
+      "name": "commons-text",
+      "version": "1.9",
+      "purl": "pkg:maven/org.apache.commons/commons-text@1.9",
+      "group": "org.apache.commons"
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.apache.commons/commons-lang3@3.12.0",
+      "name": "commons-lang3",
+      "version": "3.12.0",
+      "purl": "pkg:maven/org.apache.commons/commons-lang3@3.12.0",
+      "group": "org.apache.commons"
+    }
+  ],
+  "vulnerabilities": [
+    {
+      "id": "CVE-2022-42889",
+      "ratings": [
+        {
+          "score": 9.8,
+          "severity": "critical",
+          "method": "CVSSv31"
+        }
+      ],
+      "affects": [
+        {
+          "ref": "pkg:maven/org.apache.commons/commons-text@1.9"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,108 @@
+{
+  "_comment": "Expected attack paths are (public entry point, sensitive asset) pairs an attacker can traverse with a real foothold (an exploitable CVE on the first workload, or a directly exposed asset). Paths with no known foothold are not expected at the reporting threshold. expected_decision is what a build gate should do.",
+  "min_score": 40.0,
+  "scenarios": {
+    "s01-log4shell-ingress-rbac-wildcard": {
+      "description": "Public Ingress -> payments API with Log4Shell -> service account bound to a ClusterRole reading every core resource (Secrets cluster-wide).",
+      "vulnerable": true,
+      "pattern": "Kubernetes Goat: RBAC least-privilege misconfiguration",
+      "expected_decision": "deny",
+      "expected_paths": [
+        {"entry": "entry:k8s-ingress:payments/api", "target": "asset:k8s-secrets:*"}
+      ]
+    },
+    "s02-privileged-escape-loadbalancer": {
+      "description": "LoadBalancer -> privileged renderer with the Docker socket mounted -> node takeover.",
+      "vulnerable": true,
+      "pattern": "Kubernetes Goat: DIND exploitation / container escape",
+      "expected_decision": "deny",
+      "expected_paths": [
+        {"entry": "entry:k8s-loadbalancer:legacy/renderer", "target": "asset:node-host"}
+      ]
+    },
+    "s03-terraform-public-ec2-admin": {
+      "description": "0.0.0.0/0 security group -> EC2 running Struts 2.5.10 -> instance profile with AdministratorAccess (and therefore the PII bucket).",
+      "vulnerable": true,
+      "pattern": "CloudGoat: ec2_ssrf / overly permissive instance profile",
+      "expected_decision": "deny",
+      "expected_paths": [
+        {"entry": "entry:aws-sg:web", "target": "asset:aws-admin"},
+        {"entry": "entry:aws-sg:web", "target": "asset:aws-s3:acme-customer-exports"}
+      ]
+    },
+    "s04-irsa-s3-exfiltration": {
+      "description": "Ingress -> Python API with PyYAML RCE -> IRSA service account -> IAM role reading the confidential finance bucket.",
+      "vulnerable": true,
+      "pattern": "EKS IRSA pivot to S3 data exfiltration",
+      "expected_decision": "deny",
+      "expected_paths": [
+        {"entry": "entry:k8s-ingress:reporting/report-api", "target": "asset:aws-s3:acme-finance-exports"}
+      ]
+    },
+    "s05-spring4shell-nodeport-namespace-secrets": {
+      "description": "NodePort -> Spring4Shell orders service -> Role with get/list on Secrets in its namespace.",
+      "vulnerable": true,
+      "pattern": "Kubernetes Goat: sensitive keys in Secrets via over-broad Role",
+      "expected_decision": "deny",
+      "expected_paths": [
+        {"entry": "entry:k8s-nodeport:shop/orders", "target": "asset:k8s-secrets:shop"}
+      ]
+    },
+    "s06-rbac-escalate-to-cluster-admin": {
+      "description": "Ingress -> dashboard with Text4Shell -> service account allowed to bind/escalate ClusterRoles.",
+      "vulnerable": true,
+      "pattern": "RBAC escalate/bind privilege escalation",
+      "expected_decision": "deny",
+      "expected_paths": [
+        {"entry": "entry:k8s-ingress:ci/build-dashboard", "target": "asset:cluster-admin"}
+      ]
+    },
+    "s07-public-s3-and-lambda-url": {
+      "description": "Public-read backup bucket, plus an unauthenticated Lambda URL whose role has s3:* on *.",
+      "vulnerable": true,
+      "pattern": "CloudGoat: public S3 / lambda privilege escalation",
+      "expected_decision": "deny",
+      "expected_paths": [
+        {"entry": "entry:aws-s3-public:acme-db-backups", "target": "asset:aws-s3:acme-db-backups"},
+        {"entry": "entry:aws-lambda-url:thumbnailer", "target": "asset:aws-s3:acme-db-backups"}
+      ]
+    },
+    "s08-default-sa-cluster-admin-with-internal-decoy": {
+      "description": "Ingress -> wiki (jackson-databind CVE) on the default SA bound to cluster-admin. An internal-only indexer with Log4Shell and a Secret-reading SA is a decoy.",
+      "vulnerable": true,
+      "pattern": "Default service account with cluster-admin",
+      "expected_decision": "deny",
+      "expected_paths": [
+        {"entry": "entry:k8s-ingress:wiki/wiki", "target": "asset:cluster-admin"}
+      ]
+    },
+    "s09-hardened-web": {
+      "description": "Public storefront with patched dependencies, no token mount, non-root, ConfigMap-only RBAC.",
+      "vulnerable": false,
+      "pattern": "negative control",
+      "expected_decision": "allow",
+      "expected_paths": []
+    },
+    "s10-vex-not-affected-log4j": {
+      "description": "Public search service ships log4j-core 2.14.1 but the SBOM has a VEX not_affected statement; its token reads only its own TLS Secret.",
+      "vulnerable": false,
+      "pattern": "negative control (VEX suppression)",
+      "expected_decision": "allow",
+      "expected_paths": []
+    },
+    "s11-terraform-private-least-privilege": {
+      "description": "Private EC2 (no public IP), VPC-only ingress, least-privilege role with explicit Deny on the finance bucket.",
+      "vulnerable": false,
+      "pattern": "negative control",
+      "expected_decision": "allow",
+      "expected_paths": []
+    },
+    "s12-internal-only-critical-cve": {
+      "description": "Spring4Shell + cluster-admin workload reachable only via ClusterIP and an internal load balancer; public dashboard is clean with no token.",
+      "vulnerable": false,
+      "pattern": "negative control (reachability)",
+      "expected_decision": "allow",
+      "expected_paths": []
+    }
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "serialNumber": "urn:uuid:9b67be4f-a9d9-570b-aa9a-9182a178b36e",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-01T10:00:00Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "syft",
+          "version": "1.18.1"
+        }
+      ]
+    },
+    "component": {
+      "type": "container",
+      "name": "registry.acme.io/wiki/wiki",
+      "version": "5.0.2"
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/com.fasterxml.jackson.core/jackson-databind@2.13.2",
+      "name": "jackson-databind",
+      "version": "2.13.2",
+      "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind@2.13.2",
+      "group": "com.fasterxml.jackson.core"
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.springframework/spring-core@5.3.31",
+      "name": "spring-core",
+      "version": "5.3.31",
+      "purl": "pkg:maven/org.springframework/spring-core@5.3.31",
+      "group": "org.springframework"
+    }
+  ]
+}

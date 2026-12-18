@@ -1,0 +1,45 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "serialNumber": "urn:uuid:a8b7ab60-ade0-53b3-83cc-526275e9453d",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-01T10:00:00Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "syft",
+          "version": "1.18.1"
+        }
+      ]
+    },
+    "component": {
+      "type": "application",
+      "name": "ledger-app",
+      "version": "3.2.0"
+    },
+    "properties": [
+      {
+        "name": "pathguard:workload",
+        "value": "ledger-app"
+      }
+    ]
+  },
+  "components": [
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/requests@2.28.1",
+      "name": "requests",
+      "version": "2.28.1",
+      "purl": "pkg:pypi/requests@2.28.1"
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/django@4.2.9",
+      "name": "django",
+      "version": "4.2.9",
+      "purl": "pkg:pypi/django@4.2.9"
+    }
+  ]
+}

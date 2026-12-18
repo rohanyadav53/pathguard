@@ -1,0 +1,110 @@
+# The public wiki runs as the namespace's default service account, which an
+# old ClusterRoleBinding made cluster-admin. The indexer has a worse CVE and a
+# powerful identity but no route from the internet: it must not be reported.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wiki
+  namespace: wiki
+spec:
+  selector:
+    matchLabels: {app: wiki}
+  template:
+    metadata:
+      labels: {app: wiki}
+    spec:
+      containers:
+        - name: wiki
+          image: registry.acme.io/wiki/wiki:5.0.2
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: wiki
+  namespace: wiki
+spec:
+  selector: {app: wiki}
+  ports: [{port: 80, targetPort: 8080}]
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: wiki
+  namespace: wiki
+spec:
+  rules:
+    - host: wiki.acme.io
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: {name: wiki, port: {number: 80}}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: wiki-default-admin
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cluster-admin
+subjects:
+  - kind: ServiceAccount
+    name: default
+    namespace: wiki
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: indexer
+  namespace: wiki
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: indexer
+  namespace: wiki
+spec:
+  selector:
+    matchLabels: {app: indexer}
+  template:
+    metadata:
+      labels: {app: indexer}
+    spec:
+      serviceAccountName: indexer
+      containers:
+        - name: indexer
+          image: registry.acme.io/wiki/indexer:2.1.0
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: indexer
+  namespace: wiki
+spec:
+  type: ClusterIP
+  selector: {app: indexer}
+  ports: [{port: 9200}]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: secret-reader
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: indexer-secret-reader
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: secret-reader
+subjects:
+  - kind: ServiceAccount
+    name: indexer
+    namespace: wiki

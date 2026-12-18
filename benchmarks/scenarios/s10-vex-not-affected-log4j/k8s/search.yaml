@@ -1,0 +1,73 @@
+# The search service ships log4j-core 2.14.1, but the image strips the
+# JndiLookup class and the SBOM carries a VEX "not_affected" statement. Its
+# token can read only its own TLS Secret.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: search
+  namespace: search
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: search
+  namespace: search
+spec:
+  selector:
+    matchLabels: {app: search}
+  template:
+    metadata:
+      labels: {app: search}
+    spec:
+      serviceAccountName: search
+      containers:
+        - name: search
+          image: registry.acme.io/search/search:4.0.0
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: search
+  namespace: search
+spec:
+  selector: {app: search}
+  ports: [{port: 80, targetPort: 8080}]
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: search
+  namespace: search
+spec:
+  rules:
+    - host: search.acme.io
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: {name: search, port: {number: 80}}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: tls-reader
+  namespace: search
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames: ["search-tls"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: search-tls-reader
+  namespace: search
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: tls-reader
+subjects:
+  - kind: ServiceAccount
+    name: search

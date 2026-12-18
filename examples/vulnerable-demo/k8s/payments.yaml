@@ -1,0 +1,86 @@
+# Public payments API running a Log4Shell-vulnerable build. Its service account
+# is bound to a ClusterRole that reads every core resource, Secrets included.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  namespace: payments
+  labels: {app: api}
+spec:
+  replicas: 3
+  selector:
+    matchLabels: {app: api}
+  template:
+    metadata:
+      labels: {app: api}
+    spec:
+      serviceAccountName: api
+      containers:
+        - name: api
+          image: registry.acme.io/payments/api:2.3.1
+          ports: [{containerPort: 8080}]
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+  namespace: payments
+spec:
+  selector: {app: api}
+  ports: [{port: 80, targetPort: 8080}]
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: api
+  namespace: payments
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: pay.acme.io
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: {name: api, port: {number: 80}}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: api
+  namespace: payments
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: ops-reader
+rules:
+  - apiGroups: [""]
+    resources: ["*"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: payments-api-ops-reader
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: ops-reader
+subjects:
+  - kind: ServiceAccount
+    name: api
+    namespace: payments
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: stripe-keys
+  namespace: payments
+type: Opaque
+stringData:
+  STRIPE_SECRET_KEY: placeholder

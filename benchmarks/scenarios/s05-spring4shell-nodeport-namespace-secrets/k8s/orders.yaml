@@ -1,0 +1,77 @@
+# Spring4Shell-vulnerable orders service exposed on a NodePort. A namespaced
+# Role lets its service account read every Secret in the shop namespace.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: orders
+  namespace: shop
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orders
+  namespace: shop
+spec:
+  selector:
+    matchLabels: {app: orders, tier: backend}
+  template:
+    metadata:
+      labels: {app: orders, tier: backend}
+    spec:
+      serviceAccountName: orders
+      containers:
+        - name: orders
+          image: registry.acme.io/shop/orders:3.1.0
+          ports: [{containerPort: 8080}]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: orders
+  namespace: shop
+spec:
+  type: NodePort
+  selector: {app: orders}
+  ports: [{port: 8080, nodePort: 30080}]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: secrets-reader
+  namespace: shop
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["get", "list"]
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: orders-secrets-reader
+  namespace: shop
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: secrets-reader
+subjects:
+  - kind: ServiceAccount
+    name: orders
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: db-credentials
+  namespace: shop
+type: Opaque
+stringData: {password: placeholder}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: payment-gateway
+  namespace: shop
+type: Opaque
+stringData: {token: placeholder}

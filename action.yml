@@ -1,0 +1,85 @@
+name: PathGuard attack-path gate
+description: >-
+  Builds an attack graph from CycloneDX SBOMs, Kubernetes YAML and Terraform, scores
+  attack paths from public entry points to sensitive assets, enforces an OPA policy
+  gate and uploads SARIF to GitHub Code Scanning.
+author: Rohan Yadav
+branding:
+  icon: shield
+  color: red
+
+inputs:
+  path:
+    description: Directory to scan, relative to the repository root.
+    default: "."
+  policy-dir:
+    description: Directory of .rego policies (relative to the repo). Empty = bundled policies.
+    default: ""
+  output-dir:
+    description: Where reports are written (relative to the repo root).
+    default: pathguard-output
+  min-score:
+    description: Minimum composite risk score reported in SARIF.
+    default: "40"
+  fail-on-deny:
+    description: Fail the job when the policy gate denies.
+    default: "true"
+  upload-sarif:
+    description: Upload the SARIF report to GitHub Code Scanning (needs security-events write).
+    default: "true"
+  sarif-category:
+    description: Code Scanning category, to keep several PathGuard runs apart.
+    default: pathguard
+
+outputs:
+  exit-code:
+    description: "PathGuard exit code: 0 pass, 1 policy deny, 2 error."
+    value: ${{ steps.scan.outputs.exit-code }}
+  sarif-file:
+    description: Path of the SARIF report.
+    value: ${{ steps.scan.outputs.sarif-file }}
+
+runs:
+  using: composite
+  steps:
+    - name: Build PathGuard image
+      shell: bash
+      run: docker build --quiet --tag pathguard-action:local "$GITHUB_ACTION_PATH"
+
+    - name: Run PathGuard
+      id: scan
+      shell: bash
+      env:
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_POLICY_DIR: ${{ inputs.policy-dir }}
+        INPUT_OUTPUT_DIR: ${{ inputs.output-dir }}
+        INPUT_MIN_SCORE: ${{ inputs.min-score }}
+      run: |
+        set +e
+        args=(scan "$INPUT_PATH" --output-dir "$INPUT_OUTPUT_DIR" --min-score "$INPUT_MIN_SCORE")
+        if [ -n "$INPUT_POLICY_DIR" ]; then args+=(--policy-dir "$INPUT_POLICY_DIR"); fi
+        docker run --rm --user "$(id -u):$(id -g)" \
+          --volume "$GITHUB_WORKSPACE:/work" --workdir /work \
+          pathguard-action:local "${args[@]}"
+        code=$?
+        echo "exit-code=$code" >> "$GITHUB_OUTPUT"
+        echo "sarif-file=$INPUT_OUTPUT_DIR/pathguard.sarif" >> "$GITHUB_OUTPUT"
+        if [ -f "$INPUT_OUTPUT_DIR/pathguard-report.html" ]; then
+          echo "PathGuard HTML report: \`$INPUT_OUTPUT_DIR/pathguard-report.html\`" >> "$GITHUB_STEP_SUMMARY"
+        fi
+        # Exit code 2 is a runtime error: fail now. Deny (1) is handled after the upload.
+        [ "$code" -ne 2 ]
+
+    - name: Upload SARIF to Code Scanning
+      if: ${{ always() && inputs.upload-sarif == 'true' && steps.scan.outputs.exit-code != '' && steps.scan.outputs.exit-code != '2' }}
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ steps.scan.outputs.sarif-file }}
+        category: ${{ inputs.sarif-category }}
+
+    - name: Enforce policy gate
+      if: ${{ inputs.fail-on-deny == 'true' && steps.scan.outputs.exit-code == '1' }}
+      shell: bash
+      run: |
+        echo "::error title=PathGuard::Policy gate denied: exploitable attack path(s) found. See the SARIF alerts / HTML report."
+        exit 1

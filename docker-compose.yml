@@ -1,0 +1,30 @@
+# One-command demo:  docker compose up --build
+# Scans examples/vulnerable-demo (SBOM + Kubernetes + Terraform) and writes
+# JSON, SARIF and HTML reports to ./output. --exit-zero keeps `up` green even
+# though the policy gate denies this intentionally vulnerable fixture.
+services:
+  pathguard:
+    build: .
+    image: pathguard:local
+    # Write reports as your host user (override if your UID is not 1000).
+    user: "${PATHGUARD_UID:-1000}:${PATHGUARD_GID:-1000}"
+    working_dir: /work
+    volumes:
+      - ./examples:/work/examples:ro
+      - ./output:/work/output
+    command:
+      - scan
+      - examples/vulnerable-demo
+      - --output-dir
+      - output
+      - --format
+      - json,sarif,html
+      - --exit-zero
+
+  # Run the Rego unit tests without installing opa:  docker compose run --rm opa-test
+  opa-test:
+    image: openpolicyagent/opa:0.70.0
+    profiles: ["test"]
+    volumes:
+      - ./policies:/policies:ro
+    command: ["test", "/policies", "-v"]

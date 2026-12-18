@@ -1,0 +1,45 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "serialNumber": "urn:uuid:bcedbac4-76da-58d8-ac87-5bec85e12fea",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-01T10:00:00Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "syft",
+          "version": "1.18.1"
+        }
+      ]
+    },
+    "component": {
+      "type": "application",
+      "name": "thumbnailer",
+      "version": "1.0.0"
+    },
+    "properties": [
+      {
+        "name": "pathguard:workload",
+        "value": "thumbnailer"
+      }
+    ]
+  },
+  "components": [
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/lodash@4.17.20",
+      "name": "lodash",
+      "version": "4.17.20",
+      "purl": "pkg:npm/lodash@4.17.20"
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/sharp@0.33.1",
+      "name": "sharp",
+      "version": "0.33.1",
+      "purl": "pkg:npm/sharp@0.33.1"
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+# Internal CI dashboard published on an Ingress. Its service account may bind
+# and escalate ClusterRoles, which is a one-step path to cluster-admin.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ci-dashboard
+  namespace: ci
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: build-dashboard
+  namespace: ci
+spec:
+  selector:
+    matchLabels: {app: build-dashboard}
+  template:
+    metadata:
+      labels: {app: build-dashboard}
+    spec:
+      serviceAccountName: ci-dashboard
+      containers:
+        - name: dashboard
+          image: registry.acme.io/ci/build-dashboard:1.2.0
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: build-dashboard
+  namespace: ci
+spec:
+  selector: {app: build-dashboard}
+  ports: [{port: 80, targetPort: 8080}]
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: build-dashboard
+  namespace: ci
+spec:
+  defaultBackend:
+    service: {name: build-dashboard, port: {number: 80}}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: rbac-manager
+rules:
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["clusterroles", "clusterrolebindings"]
+    verbs: ["get", "list", "bind", "escalate"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: ci-dashboard-rbac-manager
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: rbac-manager
+subjects:
+  - kind: ServiceAccount
+    name: ci-dashboard
+    namespace: ci

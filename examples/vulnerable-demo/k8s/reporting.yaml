@@ -1,0 +1,51 @@
+# EKS workload using IRSA. The pod's service account maps to an IAM role
+# (Terraform) that can read the finance exports bucket.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: report-api
+  namespace: reporting
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::111122223333:role/report-api-irsa
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: report-api
+  namespace: reporting
+spec:
+  selector:
+    matchLabels: {app: report-api}
+  template:
+    metadata:
+      labels: {app: report-api}
+    spec:
+      serviceAccountName: report-api
+      containers:
+        - name: app
+          image: registry.acme.io/reporting/report-api:1.8.0
+          ports: [{containerPort: 8000}]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: report-api
+  namespace: reporting
+spec:
+  selector: {app: report-api}
+  ports: [{port: 80, targetPort: 8000}]
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: report-api
+  namespace: reporting
+spec:
+  rules:
+    - host: reports.acme.io
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: {name: report-api, port: {number: 80}}

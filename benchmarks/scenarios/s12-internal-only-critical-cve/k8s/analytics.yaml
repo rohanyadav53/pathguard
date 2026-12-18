@@ -1,0 +1,100 @@
+# A Spring4Shell-vulnerable Spark driver with cluster-admin, reachable only
+# through a ClusterIP Service and an *internal* AWS load balancer. The public
+# dashboard is patched and mounts no token.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: spark
+  namespace: analytics
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: spark-driver
+  namespace: analytics
+spec:
+  selector:
+    matchLabels: {app: spark-driver}
+  template:
+    metadata:
+      labels: {app: spark-driver}
+    spec:
+      serviceAccountName: spark
+      containers:
+        - name: driver
+          image: registry.acme.io/analytics/spark-driver:3.3.0
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: spark-ui
+  namespace: analytics
+spec:
+  selector: {app: spark-driver}
+  ports: [{port: 4040}]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: spark-internal-lb
+  namespace: analytics
+  annotations:
+    service.beta.kubernetes.io/aws-load-balancer-internal: "true"
+spec:
+  type: LoadBalancer
+  selector: {app: spark-driver}
+  ports: [{port: 7077}]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: spark-cluster-admin
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cluster-admin
+subjects:
+  - kind: ServiceAccount
+    name: spark
+    namespace: analytics
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dashboard
+  namespace: analytics
+spec:
+  selector:
+    matchLabels: {app: dashboard}
+  template:
+    metadata:
+      labels: {app: dashboard}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: dashboard
+          image: registry.acme.io/analytics/dashboard:1.0.3
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: dashboard
+  namespace: analytics
+spec:
+  selector: {app: dashboard}
+  ports: [{port: 80, targetPort: 8080}]
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: dashboard
+  namespace: analytics
+spec:
+  rules:
+    - host: insights.acme.io
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: {name: dashboard, port: {number: 80}}

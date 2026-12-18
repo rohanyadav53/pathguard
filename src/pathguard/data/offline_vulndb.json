@@ -1,0 +1,27 @@
+{
+  "_comment": "Offline vulnerability map shipped with PathGuard so scans are deterministic and air-gapped. CVSS = NVD v3.x base score; known_exploited = listed in CISA KEV. Extend or override with --vulndb.",
+  "vulnerabilities": {
+    "CVE-2021-44228": {"cvss": 10.0, "severity": "critical", "known_exploited": true, "description": "Log4Shell: JNDI lookup in Apache Log4j 2 message formatting allows remote code execution."},
+    "CVE-2022-22965": {"cvss": 9.8, "severity": "critical", "known_exploited": true, "description": "Spring4Shell: data binding in Spring Framework on JDK 9+ allows remote code execution."},
+    "CVE-2022-42889": {"cvss": 9.8, "severity": "critical", "known_exploited": false, "description": "Text4Shell: Apache Commons Text variable interpolation allows remote code execution."},
+    "CVE-2017-5638": {"cvss": 10.0, "severity": "critical", "known_exploited": true, "description": "Apache Struts 2 Jakarta multipart parser allows remote code execution via Content-Type header."},
+    "CVE-2020-14343": {"cvss": 9.8, "severity": "critical", "known_exploited": false, "description": "PyYAML full_load / FullLoader allows arbitrary code execution on untrusted input."},
+    "CVE-2021-44906": {"cvss": 9.8, "severity": "critical", "known_exploited": false, "description": "minimist prototype pollution via crafted arguments."},
+    "CVE-2022-1471": {"cvss": 9.8, "severity": "critical", "known_exploited": false, "description": "SnakeYAML Constructor deserialization allows remote code execution."},
+    "CVE-2020-36518": {"cvss": 7.5, "severity": "high", "known_exploited": false, "description": "jackson-databind deeply nested JSON causes stack exhaustion (denial of service)."},
+    "CVE-2021-23337": {"cvss": 7.2, "severity": "high", "known_exploited": false, "description": "lodash template function allows command injection."},
+    "CVE-2023-32681": {"cvss": 6.1, "severity": "medium", "known_exploited": false, "description": "Requests leaks Proxy-Authorization headers to destination servers on redirect."}
+  },
+  "affected": [
+    {"purl": "pkg:maven/org.apache.logging.log4j/log4j-core", "id": "CVE-2021-44228", "versions": ["2.8.2", "2.10.0", "2.11.2", "2.12.1", "2.13.0", "2.13.3", "2.14.0", "2.14.1"]},
+    {"purl": "pkg:maven/org.springframework/spring-beans", "id": "CVE-2022-22965", "versions": ["5.2.19", "5.3.0", "5.3.15", "5.3.16", "5.3.17"]},
+    {"purl": "pkg:maven/org.apache.commons/commons-text", "id": "CVE-2022-42889", "versions": ["1.5", "1.6", "1.8", "1.9"]},
+    {"purl": "pkg:maven/org.apache.struts/struts2-core", "id": "CVE-2017-5638", "versions": ["2.3.31", "2.5", "2.5.10"]},
+    {"purl": "pkg:pypi/pyyaml", "id": "CVE-2020-14343", "versions": ["5.1", "5.3", "5.3.1"]},
+    {"purl": "pkg:npm/minimist", "id": "CVE-2021-44906", "versions": ["1.2.0", "1.2.5"]},
+    {"purl": "pkg:maven/org.yaml/snakeyaml", "id": "CVE-2022-1471", "versions": ["1.30", "1.33"]},
+    {"purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind", "id": "CVE-2020-36518", "versions": ["2.12.5", "2.12.6", "2.13.1", "2.13.2"]},
+    {"purl": "pkg:npm/lodash", "id": "CVE-2021-23337", "versions": ["4.17.15", "4.17.19", "4.17.20"]},
+    {"purl": "pkg:pypi/requests", "id": "CVE-2023-32681", "versions": ["2.25.1", "2.28.1", "2.30.0"]}
+  ]
+}

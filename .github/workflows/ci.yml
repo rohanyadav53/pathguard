@@ -1,0 +1,116 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  OPA_VERSION: 0.70.0
+  OPA_SHA256: 00d114b94fdb1606a48cccdfc73c9ccdc62c38721150131ae578d5ff3df5c084  # linux amd64
+
+jobs:
+  test:
+    name: lint, types, tests (py${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - name: Install opa (pinned, checksum-verified)
+        run: |
+          curl -fsSL -o /usr/local/bin/opa \
+            "https://github.com/open-policy-agent/opa/releases/download/v${OPA_VERSION}/opa_linux_amd64_static"
+          echo "${OPA_SHA256}  /usr/local/bin/opa" | sha256sum -c -
+          chmod +x /usr/local/bin/opa
+          opa version
+      - name: Install PathGuard
+        run: pip install -e ".[dev]"
+      - name: ruff
+        run: |
+          ruff check .
+          ruff format --check .
+      - name: mypy
+        run: mypy src/
+      - name: opa fmt + opa test
+        run: |
+          opa fmt --list --fail policies
+          opa test policies -v
+      - name: pytest
+        run: pytest --cov=pathguard --cov-report=term-missing --cov-report=xml
+      - name: benchmark
+        run: |
+          python benchmarks/run_benchmark.py --repeats 3 --output benchmark-results.md
+          cat benchmark-results.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: matrix.python == '3.12'
+        with:
+          name: coverage-and-benchmark
+          path: |
+            coverage.xml
+            benchmark-results.md
+
+  dogfood:
+    name: dogfood the GitHub Action
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Secure fixture passes the gate
+        id: secure
+        uses: ./
+        with:
+          path: examples/secure-demo
+          output-dir: pathguard-output/secure
+          upload-sarif: ${{ github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository }}
+          sarif-category: pathguard-secure-demo
+      - name: Vulnerable fixture is denied
+        id: vulnerable
+        uses: ./
+        with:
+          path: examples/vulnerable-demo
+          output-dir: pathguard-output/vulnerable
+          fail-on-deny: "false"
+          upload-sarif: "false"
+      - name: Assert gate decisions
+        env:
+          SECURE: ${{ steps.secure.outputs.exit-code }}
+          VULNERABLE: ${{ steps.vulnerable.outputs.exit-code }}
+        run: |
+          echo "secure=$SECURE vulnerable=$VULNERABLE"
+          test "$SECURE" = "0"
+          test "$VULNERABLE" = "1"
+          python3 -c "import json; d=json.load(open('pathguard-output/vulnerable/pathguard.sarif')); assert d['version']=='2.1.0' and d['runs'][0]['results']"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pathguard-dogfood-reports
+          path: pathguard-output/
+
+  compose-demo:
+    name: docker compose demo
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: docker compose up
+        run: |
+          mkdir -p output
+          PATHGUARD_UID=$(id -u) PATHGUARD_GID=$(id -g) docker compose up --build --exit-code-from pathguard
+          ls -l output
+          test -s output/pathguard-report.json
+          test -s output/pathguard.sarif
+          test -s output/pathguard-report.html
+      - name: opa test via Docker
+        run: docker compose run --rm opa-test
